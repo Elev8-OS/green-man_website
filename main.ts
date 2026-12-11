@@ -132,6 +132,7 @@ async function font(): Promise<Response> {
 // ---------- Layout wie green-man.de ----------
 // Hauptseite: Inter, runde Buttons in 9ABB50, Inhaltsbreite 1320 px, Radius 20 px.
 // Kopfnavigation und Footer entfallen, weil die Seite als Unterseite in Navigation und Footer der Hauptseite eingebunden wird.
+// Hero: Foto in voller Deckkraft, nur ein neutraler dunkler Verlauf fuer die Lesbarkeit (kein gruener Filter).
 const SITE = `<style>
 @font-face{font-family:Inter;font-style:normal;font-weight:300 700;font-display:swap;src:url(/fonts/inter.woff2) format('woff2')}
 body,input,select,textarea,button{font-family:Inter,sans-serif}
@@ -142,7 +143,11 @@ h1{font-size:clamp(2.25rem,5vw,4.48rem)!important;letter-spacing:-.02em}
 h2{font-size:clamp(1.75rem,3vw,2.56rem)!important;letter-spacing:-.02em}
 .wrap{max-width:1320px!important;padding-left:clamp(1.25rem,5vw,4rem)!important;padding-right:clamp(1.25rem,5vw,4rem)!important}
 section{padding-top:6rem;padding-bottom:6rem}
-.hero{padding-top:9rem!important}
+.hero{padding-top:9rem!important;background:#2b2623!important;isolation:isolate}
+.hero .bg{opacity:1!important;z-index:-2}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(15,12,10,.45) 0%,rgba(15,12,10,.35) 40%,rgba(15,12,10,.72) 100%)}
+.hero p{color:#fff!important}
+.hero .eyebrow{color:rgba(255,255,255,.85)!important}
 .btn,button.btn,a.btn{display:inline-flex!important;align-items:center;justify-content:center;gap:.5ch;white-space:nowrap;min-height:44px;padding:0 1.3rem!important;border-radius:999px!important;font-size:.875rem!important;font-weight:500!important;line-height:1;background:#9ABB50!important;color:#fff!important;border:1px solid transparent!important}
 .btn:hover{filter:brightness(.92);transform:none!important;box-shadow:none!important}
 .btn.ghost{background:transparent!important;color:#2b2623!important;border-color:rgba(43,38,35,.12)!important}
