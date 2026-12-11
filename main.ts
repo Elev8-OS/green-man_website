@@ -1,7 +1,7 @@
 // Einstiegspunkt: hostet Karte und Fotos selbst und startet danach index.tsx unveraendert.
 // Besucher laden damit nichts von Drittservern (ausser den Kartenkacheln, die unser Server holt).
 
-const UA = "greenman-firmenunterkuenfte/3.7 (info@green-man.de)";
+const UA = "greenman-firmenunterkuenfte/3.8 (info@green-man.de)";
 const DIST = import.meta.dir + "/node_modules/leaflet/dist/";
 
 // ---------- Karte ----------
@@ -115,6 +115,26 @@ function rewriteImages(text: string): string {
     .replace(SRC_RE, "/img/$1?w=1200");
 }
 
+// ---------- Marke (aus Elev8: Markenfarbe 9ABB50, Text 1E293B, Hintergrund FFFFFF) ----------
+// Die Seite nutzt warme Braun-/Beigetoene. Sie werden auf die Markenfarben und neutrale Slate-Grautoene umgestellt.
+// Das dunkle Gruen (4a5a24) bleibt fuer Buttons und Links, weil Weiss auf 9ABB50 zu wenig Kontrast haette.
+const BRAND: Record<string, string> = {
+  "9bbb4f": "#9ABB50",
+  "2b2623": "#1E293B",
+  "1d1a17": "#1E293B",
+  "3b3631": "#334155",
+  "5a554e": "#475569",
+  "a39e94": "#94a3b8",
+  "fbfaf6": "#FFFFFF",
+  "f6f5ee": "#f8fafc",
+  "f1efe8": "#f1f5f9",
+  "ecebe4": "#e2e8f0",
+  "e4e0d4": "#e2e8f0",
+  "d8d4c8": "#cbd5e1",
+};
+const BRAND_RE = new RegExp("#(" + Object.keys(BRAND).join("|") + ")(?![0-9a-fA-F])", "gi");
+const brand = (s: string) => s.replace(BRAND_RE, (_m, h: string) => BRAND[h.toLowerCase()]);
+
 // ---------- Auslieferung ----------
 const ASSETS: Record<string, [string, string]> = {
   "/assets/leaflet.js": ["leaflet.js", "application/javascript; charset=utf-8"],
@@ -124,7 +144,7 @@ const ASSETS: Record<string, [string, string]> = {
 const AUTO = `<style>.mapgate .btn{display:none}</style><script>(function(){var b=document.getElementById('map-load'),m=document.getElementById('map');if(!b||!m)return;function go(){if(b&&!b.disabled)b.click()}if('IntersectionObserver' in window){var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();go()}},{rootMargin:'300px'});o.observe(m)}else{go()}})();</script>`;
 
 function patchHtml(html: string): string {
-  return rewriteImages(html
+  return rewriteImages(brand(html)
     .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "/assets/leaflet.css")
     .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", "/assets/leaflet.js")
     .replace("https://tile.openstreetmap.org/{z}/{x}/{y}.png", "/tiles/{z}/{x}/{y}.png")
