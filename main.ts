@@ -99,11 +99,11 @@ async function image(path: string, w: number, webp: boolean): Promise<Response> 
   return new Response(c.buf, { headers: { "Content-Type": c.type, "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400", Vary: "Accept", "X-Content-Type-Options": "nosniff" } });
 }
 
-// Zugriff nur auf Fotos und das Logo dieses Mandanten-Ordners, kein offener Proxy
+// Zugriff nur auf Fotos dieses Mandanten-Ordners, kein offener Proxy
 function safeImgPath(p: string): string | null {
   let d = "";
   try { d = decodeURIComponent(p); } catch { return null; }
-  if (!/^tenant\/[A-Za-z0-9_\-]+\/(?:listing|website-builder\/logo)\/[A-Za-z0-9_\-\/. ]+\.(?:jpe?g|png|webp)$/i.test(d) || d.includes("..")) return null;
+  if (!/^tenant\/[A-Za-z0-9_\-]+\/listing\/[A-Za-z0-9_\-\/. ]+\.(?:jpe?g|png|webp)$/i.test(d) || d.includes("..")) return null;
   return d.split("/").map(encodeURIComponent).join("/");
 }
 
@@ -130,14 +130,13 @@ async function font(): Promise<Response> {
 }
 
 // ---------- Layout wie green-man.de ----------
-// Hauptseite: Inter, runde Buttons in 9ABB50, Inhaltsbreite 1320 px, Radius 20 px, Footer in Papierton.
-// Die eigene Kopfnavigation entfaellt, weil die Seite als Unterseite in die Navigation der Hauptseite eingebunden wird.
-const LOGO = "tenant/0288a787-3ea8-4098-bbb6-6734735ac281/website-builder/logo/ca534903-5b28-4c29-9976-f77a5151f86a.png";
+// Hauptseite: Inter, runde Buttons in 9ABB50, Inhaltsbreite 1320 px, Radius 20 px.
+// Kopfnavigation und Footer entfallen, weil die Seite als Unterseite in Navigation und Footer der Hauptseite eingebunden wird.
 const SITE = `<style>
 @font-face{font-family:Inter;font-style:normal;font-weight:300 700;font-display:swap;src:url(/fonts/inter.woff2) format('woff2')}
 body,input,select,textarea,button{font-family:Inter,sans-serif}
 body{background:#fbfaf6}
-header{display:none!important}
+header,footer{display:none!important}
 h1,h2,h3,h4{font-weight:500!important;line-height:1.1}
 h1{font-size:clamp(2.25rem,5vw,4.48rem)!important;letter-spacing:-.02em}
 h2{font-size:clamp(1.75rem,3vw,2.56rem)!important;letter-spacing:-.02em}
@@ -149,9 +148,6 @@ section{padding-top:6rem;padding-bottom:6rem}
 .btn.ghost{background:transparent!important;color:#2b2623!important;border-color:rgba(43,38,35,.12)!important}
 .btn.ghost:hover{border-color:#9ABB50!important;color:#9ABB50!important}
 .panel{border-radius:20px}
-footer{background:#f6f5ee!important;color:#5a554e!important;border-top:1px solid rgba(43,38,35,.12);padding:3rem 0 1.5rem!important}
-footer a{color:#2b2623!important}
-footer img{height:40px;width:auto}
 </style>`;
 
 const AUTO = `<style>.mapgate .btn{display:none!important}</style><script>(function(){var b=document.getElementById('map-load'),m=document.getElementById('map');if(!b||!m)return;function go(){if(b&&!b.disabled)b.click()}if('IntersectionObserver' in window){var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();go()}},{rootMargin:'300px'});o.observe(m)}else{go()}})();</script>`;
@@ -164,7 +160,7 @@ function patchHtml(html: string): string {
     .replace("https://tile.openstreetmap.org/{z}/{x}/{y}.png", "/tiles/{z}/{x}/{y}.png")
     .replace("padding:36px;max-width:760px}", "padding:36px}")
     .replace("Die Karte lädt Kartendaten von OpenStreetMap. Dabei wird Ihre IP-Adresse an diesen Dienst übertragen.", "Karte wird geladen …")
-    .replace('<div style="font-weight:700;font-size:20px;color:#fff">green:man</div>', '<img src="/img/' + LOGO + '?w=400" alt="Green Man" width="120" height="40">')
+    .replace(/<footer[\s\S]*?<\/footer>/, "")
     .replace("</head>", SITE + "</head>")
     .replace("</body>", AUTO + "</body>"));
 }
