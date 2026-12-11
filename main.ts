@@ -147,7 +147,7 @@ function cards(html: string): string {
 // Kleine gruene Ueberschrift ueber jedem Abschnitt, wie ".shead__eyebrow" auf green-man.de
 const EYEBROW: Record<string, string> = { finder: "Unterkunftsfinder", unterkuenfte: "Unterkünfte", ablauf: "Ablauf", anfrage: "Anfrage", faq: "Fragen und Antworten" };
 function eyebrows(html: string): string {
-  return html.replace(/(<section id="(finder|unterkuenfte|ablauf|anfrage|faq)"[^>]*>\s*)<h2/g, (_m, pre: string, id: string) => pre + '<div class="shead__eyebrow">' + EYEBROW[id] + "</div><h2");
+  return html.replace(/(<section id="(finder|unterkuenfte|ablauf|anfrage|faq)"[^>]*>\s*(?:<div class="wrap">\s*)?)<h2/g, (_m, pre: string, id: string) => pre + '<div class="shead__eyebrow">' + EYEBROW[id] + "</div><h2");
 }
 
 // ---------- Design von green-man.de ----------
