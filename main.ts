@@ -129,6 +129,21 @@ async function font(): Promise<Response> {
   return new Response(fontBuf, { headers: { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" } });
 }
 
+// ---------- Apartment-Kacheln wie auf green-man.de ----------
+// Aufbau der Hauptseite: Foto 4:3, darunter Name links und Ort (gruen, kursiv) rechts,
+// Datenzeile mit Personen- und Bettensymbol, unten rechts "Details →".
+// Preis und Quadratmeter zeigt unsere Kachel nicht, weil die Kachel dazu keine Daten hat.
+const ICON_P = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>';
+const ICON_B = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9V5a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v4"></path><path d="M2 11h20v7"></path><path d="M2 18v2M22 18v2"></path><path d="M6 11V9a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"></path></svg>';
+const CARD_RE = /<span class="uimg">(<img[^>]*>)<span class="badge">bis (\d+) Personen<\/span><\/span><span class="ub"><span class="un">([^<]*)<\/span><span class="chips">((?:<i>[^<]*<\/i>)*)<\/span><span class="umore">[^<]*<\/span><\/span>/g;
+function cards(html: string): string {
+  return html.replace(CARD_RE, (_m, img: string, cap: string, name: string, chips: string) => {
+    const parts = Array.from(chips.matchAll(/<i>([^<]*)<\/i>/g)).map((x) => x[1]);
+    const spec = [ICON_P + cap].concat(parts.map((p) => (/Bett/.test(p) ? ICON_B + p : p))).join(" · ");
+    return '<span class="uimg">' + img + '</span><span class="ub"><span class="utop"><span class="un">' + name + '</span><span class="uloc">Wolfsburg</span></span><span class="uspec">' + spec + '</span><span class="ufoot"><span class="umore">Details →</span></span></span>';
+  });
+}
+
 // ---------- Layout wie green-man.de ----------
 // Hauptseite: Inter, runde Buttons in 9ABB50, Inhaltsbreite 1320 px, Radius 20 px.
 // Kopfnavigation und Footer entfallen, weil die Seite als Unterseite in Navigation und Footer der Hauptseite eingebunden wird.
@@ -153,12 +168,25 @@ section{padding-top:6rem;padding-bottom:6rem}
 .btn.ghost{background:transparent!important;color:#2b2623!important;border-color:rgba(43,38,35,.12)!important}
 .btn.ghost:hover{border-color:#9ABB50!important;color:#9ABB50!important}
 .panel{border-radius:20px}
+.uc{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.uc .ucb{display:flex!important;flex-direction:column;width:100%;height:100%;padding:0!important;margin:0;text-align:left;font:inherit;color:#2b2623;background:#fbfaf6!important;border:1px solid rgba(43,38,35,.12)!important;border-radius:20px!important;overflow:hidden;box-shadow:none!important;cursor:pointer;transform:none!important}
+.uc .ucb:hover{border-color:rgba(43,38,35,.25)!important}
+.uc .uimg{border-radius:0!important}
+.uc .badge,.uc .chips{display:none!important}
+.uc .ub{display:flex!important;flex-direction:column;gap:4px;padding:16px 20px 20px!important;flex:1}
+.uc .utop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.uc .un{font-size:1.4rem!important;font-weight:500!important;line-height:1.1;color:#2b2623!important}
+.uc .uloc{color:#9ABB50;font-style:italic}
+.uc .uspec{display:block;font-size:.85rem;line-height:1.65;color:#5a554e;margin:.85rem 0}
+.uc .uspec svg{vertical-align:-2px;margin-right:5px}
+.uc .ufoot{display:flex;justify-content:flex-end;padding-top:8px;margin-top:auto}
+.uc .umore{margin:0!important;color:#9ABB50!important;font-weight:500!important;font-size:.85rem!important}
 </style>`;
 
 const AUTO = `<style>.mapgate .btn{display:none!important}</style><script>(function(){var b=document.getElementById('map-load'),m=document.getElementById('map');if(!b||!m)return;function go(){if(b&&!b.disabled)b.click()}if('IntersectionObserver' in window){var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();go()}},{rootMargin:'300px'});o.observe(m)}else{go()}})();</script>`;
 
 function patchHtml(html: string): string {
-  return rewriteImages(html
+  return rewriteImages(cards(html)
     .replace(/#9bbb4f(?![0-9a-fA-F])/gi, "#9ABB50")
     .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "/assets/leaflet.css")
     .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", "/assets/leaflet.js")
