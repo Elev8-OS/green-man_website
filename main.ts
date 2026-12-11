@@ -99,11 +99,11 @@ async function image(path: string, w: number, webp: boolean): Promise<Response> 
   return new Response(c.buf, { headers: { "Content-Type": c.type, "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400", Vary: "Accept", "X-Content-Type-Options": "nosniff" } });
 }
 
-// Zugriff nur auf Fotos dieses Mandanten-Ordners, kein offener Proxy
+// Zugriff nur auf Fotos und das Logo dieses Mandanten-Ordners, kein offener Proxy
 function safeImgPath(p: string): string | null {
   let d = "";
   try { d = decodeURIComponent(p); } catch { return null; }
-  if (!/^tenant\/[A-Za-z0-9_\-]+\/listing\/[A-Za-z0-9_\-\/. ]+\.(?:jpe?g|png|webp)$/i.test(d) || d.includes("..")) return null;
+  if (!/^tenant\/[A-Za-z0-9_\-]+\/(?:listing|website-builder\/logo)\/[A-Za-z0-9_\-\/. ]+\.(?:jpe?g|png|webp)$/i.test(d) || d.includes("..")) return null;
   return d.split("/").map(encodeURIComponent).join("/");
 }
 
@@ -115,43 +115,65 @@ function rewriteImages(text: string): string {
     .replace(SRC_RE, "/img/$1?w=1200");
 }
 
-// ---------- Marke (aus Elev8: Markenfarbe 9ABB50, Text 1E293B, Hintergrund FFFFFF) ----------
-// Die Seite nutzt warme Braun-/Beigetoene. Sie werden auf die Markenfarben und neutrale Slate-Grautoene umgestellt.
-// Das dunkle Gruen (4a5a24) bleibt fuer Buttons und Links, weil Weiss auf 9ABB50 zu wenig Kontrast haette.
-const BRAND: Record<string, string> = {
-  "9bbb4f": "#9ABB50",
-  "2b2623": "#1E293B",
-  "1d1a17": "#1E293B",
-  "3b3631": "#334155",
-  "5a554e": "#475569",
-  "a39e94": "#94a3b8",
-  "fbfaf6": "#FFFFFF",
-  "f6f5ee": "#f8fafc",
-  "f1efe8": "#f1f5f9",
-  "ecebe4": "#e2e8f0",
-  "e4e0d4": "#e2e8f0",
-  "d8d4c8": "#cbd5e1",
-};
-const BRAND_RE = new RegExp("#(" + Object.keys(BRAND).join("|") + ")(?![0-9a-fA-F])", "gi");
-const brand = (s: string) => s.replace(BRAND_RE, (_m, h: string) => BRAND[h.toLowerCase()]);
+// ---------- Schrift (Inter wie auf green-man.de, von uns ausgeliefert) ----------
+const FONT_HASH = "6327a85b529dde2bc8cfb54b44fdbbf945f1cee0";
+let fontBuf: Uint8Array | null = null;
+async function font(): Promise<Response> {
+  if (!fontBuf) {
+    try {
+      const r = await fetch(SRC + "website-builder/_fonts/" + FONT_HASH + ".woff2", { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(10000) });
+      if (!r.ok) return new Response("Schrift nicht verfuegbar", { status: 502 });
+      fontBuf = new Uint8Array(await r.arrayBuffer());
+    } catch { return new Response("Schrift nicht verfuegbar", { status: 502 }); }
+  }
+  return new Response(fontBuf, { headers: { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" } });
+}
+
+// ---------- Layout wie green-man.de ----------
+// Hauptseite: Inter, runde Buttons in 9ABB50, Inhaltsbreite 1320 px, Radius 20 px, Footer in Papierton.
+// Die eigene Kopfnavigation entfaellt, weil die Seite als Unterseite in die Navigation der Hauptseite eingebunden wird.
+const LOGO = "tenant/0288a787-3ea8-4098-bbb6-6734735ac281/website-builder/logo/ca534903-5b28-4c29-9976-f77a5151f86a.png";
+const SITE = `<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:300 700;font-display:swap;src:url(/fonts/inter.woff2) format('woff2')}
+body,input,select,textarea,button{font-family:Inter,sans-serif}
+body{background:#fbfaf6}
+header{display:none!important}
+h1,h2,h3,h4{font-weight:500!important;line-height:1.1}
+h1{font-size:clamp(2.25rem,5vw,4.48rem)!important;letter-spacing:-.02em}
+h2{font-size:clamp(1.75rem,3vw,2.56rem)!important;letter-spacing:-.02em}
+.wrap{max-width:1320px!important;padding-left:clamp(1.25rem,5vw,4rem)!important;padding-right:clamp(1.25rem,5vw,4rem)!important}
+section{padding-top:6rem;padding-bottom:6rem}
+.hero{padding-top:9rem!important}
+.btn,button.btn,a.btn{display:inline-flex!important;align-items:center;justify-content:center;gap:.5ch;white-space:nowrap;min-height:44px;padding:0 1.3rem!important;border-radius:999px!important;font-size:.875rem!important;font-weight:500!important;line-height:1;background:#9ABB50!important;color:#fff!important;border:1px solid transparent!important}
+.btn:hover{filter:brightness(.92);transform:none!important;box-shadow:none!important}
+.btn.ghost{background:transparent!important;color:#2b2623!important;border-color:rgba(43,38,35,.12)!important}
+.btn.ghost:hover{border-color:#9ABB50!important;color:#9ABB50!important}
+.panel{border-radius:20px}
+footer{background:#f6f5ee!important;color:#5a554e!important;border-top:1px solid rgba(43,38,35,.12);padding:3rem 0 1.5rem!important}
+footer a{color:#2b2623!important}
+footer img{height:40px;width:auto}
+</style>`;
+
+const AUTO = `<style>.mapgate .btn{display:none!important}</style><script>(function(){var b=document.getElementById('map-load'),m=document.getElementById('map');if(!b||!m)return;function go(){if(b&&!b.disabled)b.click()}if('IntersectionObserver' in window){var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();go()}},{rootMargin:'300px'});o.observe(m)}else{go()}})();</script>`;
+
+function patchHtml(html: string): string {
+  return rewriteImages(html
+    .replace(/#9bbb4f(?![0-9a-fA-F])/gi, "#9ABB50")
+    .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "/assets/leaflet.css")
+    .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", "/assets/leaflet.js")
+    .replace("https://tile.openstreetmap.org/{z}/{x}/{y}.png", "/tiles/{z}/{x}/{y}.png")
+    .replace("padding:36px;max-width:760px}", "padding:36px}")
+    .replace("Die Karte lädt Kartendaten von OpenStreetMap. Dabei wird Ihre IP-Adresse an diesen Dienst übertragen.", "Karte wird geladen …")
+    .replace('<div style="font-weight:700;font-size:20px;color:#fff">green:man</div>', '<img src="/img/' + LOGO + '?w=400" alt="Green Man" width="120" height="40">')
+    .replace("</head>", SITE + "</head>")
+    .replace("</body>", AUTO + "</body>"));
+}
 
 // ---------- Auslieferung ----------
 const ASSETS: Record<string, [string, string]> = {
   "/assets/leaflet.js": ["leaflet.js", "application/javascript; charset=utf-8"],
   "/assets/leaflet.css": ["leaflet.css", "text/css; charset=utf-8"],
 };
-
-const AUTO = `<style>.mapgate .btn{display:none}</style><script>(function(){var b=document.getElementById('map-load'),m=document.getElementById('map');if(!b||!m)return;function go(){if(b&&!b.disabled)b.click()}if('IntersectionObserver' in window){var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();go()}},{rootMargin:'300px'});o.observe(m)}else{go()}})();</script>`;
-
-function patchHtml(html: string): string {
-  return rewriteImages(brand(html)
-    .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "/assets/leaflet.css")
-    .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", "/assets/leaflet.js")
-    .replace("https://tile.openstreetmap.org/{z}/{x}/{y}.png", "/tiles/{z}/{x}/{y}.png")
-    .replace("padding:36px;max-width:760px}", "padding:36px}")
-    .replace("Die Karte lädt Kartendaten von OpenStreetMap. Dabei wird Ihre IP-Adresse an diesen Dienst übertragen.", "Karte wird geladen …")
-    .replace("</body>", AUTO + "</body>"));
-}
 
 const origServe = Bun.serve.bind(Bun) as any;
 (Bun as any).serve = (opts: any) => {
@@ -164,6 +186,7 @@ const origServe = Bun.serve.bind(Bun) as any;
         const p = u.pathname;
         const a = ASSETS[p];
         if (a) return new Response(Bun.file(DIST + a[0]), { headers: { "Content-Type": a[1], "Cache-Control": "public, max-age=86400" } });
+        if (p === "/fonts/inter.woff2") return font();
         const m = p.match(/^\/tiles\/(\d+)\/(\d+)\/(\d+)\.png$/);
         if (m) {
           const z = Number(m[1]), x = Number(m[2]), y = Number(m[3]);
