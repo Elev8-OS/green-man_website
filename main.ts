@@ -128,6 +128,7 @@ function patchHtml(html: string): string {
     .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", "/assets/leaflet.css")
     .replace("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", "/assets/leaflet.js")
     .replace("https://tile.openstreetmap.org/{z}/{x}/{y}.png", "/tiles/{z}/{x}/{y}.png")
+    .replace("padding:36px;max-width:760px}", "padding:36px}")
     .replace("Die Karte lädt Kartendaten von OpenStreetMap. Dabei wird Ihre IP-Adresse an diesen Dienst übertragen.", "Karte wird geladen …")
     .replace("</body>", AUTO + "</body>"));
 }
